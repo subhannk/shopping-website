@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <style>
+    /*  Card hover effect */
+    .card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius: 15px;
+      overflow: hidden;
+      width: 18rem;
+      height: 450px; /* uniform card height */
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .cardimg {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      object-position: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    /* Product grid */
+    #productcard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px;
+      justify-items: center;
+      margin: 20px auto;
+      width: 90%;
+    }
+
+    /* Two buttons inside card */
+    .card-body .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /*  Cart sidebar */
+    #cart {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100%;
+      background: #fff;
+      color: black;
+      box-shadow: -4px 0 15px rgba(0, 0, 0, 0.2);
+      padding: 20px;
+      overflow-y: auto;
+      transition: right 0.4s ease;
+      z-index: 1050;
+    }
+    #cart.show { right: 0; }
+    #cart h2 {
+      text-align: center;
+      border-bottom: 2px solid #007bff;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+
+    .card-body h6 {
+      color: red;
+    }
+
+    #cart img {
+      width: 50px;
+      height: 50px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    /*  Responsive grid */
+    @media (max-width: 992px) {
+      #productcard { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 768px) {
+      #productcard { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 500px) {
+      #productcard { grid-template-columns: repeat(1, 1fr); }
+    }
+
+    /*  Footer */
+    footer {
+      background-color: #0d6efd;
+      color: white;
+      padding: 40px 0 20px;
+      margin-top: 60px;
+    }
+    footer a { color: #f8f9fa; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .social-icons a {
+      color: white;
+      margin-right: 15px;
+      font-size: 1.4rem;
+      transition: color 0.3s ease;
+    }
+    .social-icons a:hover { color: #ffc107; }
+
+    /*  Navbar styling */
+    .navbar-brand {
+      font-weight: bold;
+      font-size: 1.4rem;
+    }
+    #searchInput {
+      width: 250px;
+    }
+    @media (max-width: 768px) {
+      #searchInput {
+        width: 100%;
+        margin-top: 10px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary py-3">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">🛍️ Shop Smarter</a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse justify-content-center" id="navbarNav">
+        <form class="d-flex align-items-center flex-wrap gap-2" role="search">
+          <select id="categoryFilter" class="form-select me-2" style="width:150px;">
+            <option value="All">All</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Sports">Sports</option>
+            <option value="Electronics">Electronics</option>
+          </select>
+          <input class="form-control me-2" id="searchInput" type="search" placeholder="Search product..." aria-label="Search">
+        </form>
+      </div>
+
+      <div class="d-flex align-items-center">
+        <button class="btn btn-light me-2" id="cartBtn">🛒 Cart (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Product Cards -->
+  <div id="productcard"></div>
+
+  <!-- Slide Cart -->
+  <div id="cart">
+    <h2>Your Cart</h2>
+    <table class="table table-bordered table-striped">
+      <thead class="table-primary">
+        <tr>
+          <th>Img</th>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Remove</th>
+        </tr>
+      </thead>
+      <tbody id="cartItems"></tbody>
+    </table>
+    <h4 class="text-end mt-3">Total: ₹<span id="cartTotal">0</span></h4>
+    <button class="btn btn-danger w-100 mt-2" id="closeCart">Close</button>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center text-lg-start mt-5">
+    <div class="container text-center text-md-start">
+      <div class="row">
+        <div class="col-md-4 mb-4">
+          <h5>Shop Smarter</h5>
+          <p>Discover top-quality products with unbeatable prices. Your one-stop shop for everything you need.</p>
+        </div>
+        <div class="col-md-4 mb-4">
+          <h5>Quick Links</h5>
+          <ul class="list-unstyled">
+            <li><a href="#">Home</a></li>
+            <li><a href="#">Products</a></li>
+            <li><a href="#">About Us</a></li>
+            <li><a href="#">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-md-4 mb-4">
+          <h5>Follow Us</h5>
+          <div class="social-icons">
+            <a href="#"><i class="bi bi-facebook"></i></a>
+            <a href="#"><i class="bi bi-instagram"></i></a>
+            <a href="#"><i class="bi bi-twitter-x"></i></a>
+            <a href="#"><i class="bi bi-linkedin"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="text-center mt-3 border-top pt-3">
+      © 2025 Shop Smarter | All Rights Reserved
+    </div>
+  </footer>
+
+  <script>
+    const products = [
+      {id:1, name:"Jersey", price:499, category:"Sports", rating:4.2, image:"JERSEY.jpg"},
+      {id:2, name:"Boots", price:2499, category:"Sports", rating:4.4, image:"boots.jpg"},
+      {id:3, name:"Cricket Bat", price:1599, category:"Sports", rating:4.5, image:"CRICKET BAT.jpg"},
+      {id:4, name:"Shuttle Bat", price:999, category:"Sports", rating:4.3, image:"shuttlebat.jpg"},
+      {id:5, name:"TShirt", price:1199, category:"Fashion", rating:4.3, image:"img1.jpg"},
+      {id:6, name:"Jean", price:1499, category:"Fashion", rating:4.5, image:"725b77cf1f40d0666beea3c7496273fd.jpg"},
+      {id:7, name:"Shoe", price:1599, category:"Fashion", rating:4.8, image:"87b2aa1f57fd9b2ac6f9e0d01072b385.jpg"},
+      {id:8, name:"Jacket", price:1999, category:"Fashion", rating:4.1, image:"jacket1.jpg"},
+      {id:9, name:"Laptop", price:55000, category:"Electronics", rating:4.5, image:"laptop.jpg"},
+      {id:10, name:"iPhone", price:139999, category:"Electronics", rating:4.2, image:"I PHONE.jpg"},
+      {id:11, name:"Samsung Tablet", price:59999, category:"Electronics", rating:4.6, image:"tablet.jpg"},
+      {id:12, name:"Headphone", price:3999, category:"Electronics", rating:4.1, image:"HEADPHONE.jpg"},
+    ];
+
+    const card = document.getElementById("productcard");
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const cartItems = document.getElementById("cartItems");
+    const cartTotal = document.getElementById("cartTotal");
+    const cartCount = document.getElementById("cartCount");
+    const cartPanel = document.getElementById("cart");
+    const cartBtn = document.getElementById("cartBtn");
+    const closeCart = document.getElementById("closeCart");
+
+    let cart = [];
+
+    // Display Products
+    function displayProducts(filteredProducts) {
+      card.innerHTML = filteredProducts.map(product => `
+        <div class="card"  style="width: 16rem;">
+          <img src="${product.image}" class="cardimg" alt="${product.name}">
+          <div class="card-body text-center d-flex flex-column justify-content-between">
+            <div>
+              <h5 class="card-title">${product.name}</h5>
+              <h6>₹${product.price}</h6>
+              <p class="card-text text-muted">${product.category}</p>
+              <p class="card-text text-warning">Rating⭐ ${product.rating}</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary add-to-cart" data-id="${product.id}">Add to Cart</button>
+              <button class="btn btn-success buy-now" data-id="${product.id}">Buy Now</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll(".add-to-cart").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const id = parseInt(e.target.dataset.id);
+          addToCart(id);
+        });
+      });
+
+      document.querySelectorAll(".buy-now").forEach(btn => {
+        btn.addEventListener("click", e => {
+          const id = parseInt(e.target.dataset.id);
+          buyNow(id);
+        });
+      });
+    }
+
+    // Filter Logic 
+    function filterProducts() {
+      const searchText = searchInput.value.toLowerCase().trim();
+      const selectedCategory = categoryFilter.value;
+      const filtered = products.filter(p =>
+        p.name.toLowerCase().includes(searchText) &&
+        (selectedCategory === "All" || p.category === selectedCategory)
+      );
+      displayProducts(filtered);
+    }
+
+    // Add to Cart
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      const existing = cart.find(item => item.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...product, qty: 1 });
+      renderCart();
+    }
+
+    // Buy Now
+    function buyNow(id) {
+      const product = products.find(p => p.id === id);
+      alert(`✅ Thank you for purchasing ${product.name} for ₹${product.price}!`);
+    }
+
+    // Render Cart
+    function renderCart() {
+      cartItems.innerHTML = cart.map(item => `
+        <tr>
+          <td><img src="${item.image}" width="40"></td>
+          <td>${item.name}</td>
+          <td>${item.qty}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="removeItem(${item.id})">X</button></td>
+        </tr>
+      `).join('');
+      cartTotal.textContent = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      cartCount.textContent = cart.reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function removeItem(id) {
+      cart = cart.filter(item => item.id !== id);
+      renderCart();
+    }
+
+    // Events
+
+searchInput.addEventListener("input", filterProducts);
+    categoryFilter.addEventListener("change", filterProducts);
+    cartBtn.addEventListener("click", () => cartPanel.classList.toggle("show"));
+    closeCart.addEventListener("click", () => cartPanel.classList.remove("show"));
+
+    // Initialize
+    displayProducts(products);
+  </script>
+</body>
+</html>
